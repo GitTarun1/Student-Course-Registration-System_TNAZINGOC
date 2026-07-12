@@ -1,203 +1,305 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-
-    <
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enrollment Records - SCRS</title>
+    <!-- Bootstrap 5 -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- Shared Style -->
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .page-container {
+            margin-top: 40px;
+            padding-bottom: 80px;
+        }
+        .form-select option {
+            background-color: var(--bg-secondary);
+            color: var(--text-primary);
+        }
+    </style>
 </head>
+<body>
 
-<body class="bg-light">
-<div class="container mt-4">
+<!-- Session Guard -->
+<script>
+    const user = JSON.parse(localStorage.getItem("loggedInUser"));
+    if (!user || user.role !== "ADMIN") {
+        window.location.href = "login.html";
+    }
+</script>
 
-    <div class="card shadow mb-4">
-
-        <div class="card-body">
-
-            <h1 class="text-center mb-4">
-                Enrollment Management
-            </h1>
-            <h1>Enrollment Management</h1>
-
-            <h2>Enroll Student</h2>
-
-            <form>
-
-                <label>Student:</label><br>
-                <select id="studentId" class="form-select"></select><br><br>
-
-                <label>Course:</label><br>
-                <select id="courseId" class="form-select"></select><br><br>
-
-                <button
-                        type="button"
-                        class="btn btn-primary"
-                        onclick="addEnrollment()">
-                    Enroll Student
-                </button>
-
-            </form>
-
-            <br>
-
-            <button
-                    type="button"
-                    class="btn btn-success"
-                    onclick="loadEnrollments()">
-                Load Enrollments
-            </button>
-
-            <br><br>
-
-            <table
-                    class="table table-striped table-hover"
-                    id="enrollmentTable">
-                <tr>
-                    <th>ID</th>
-                    <th>Student ID</th>
-                    <th>Student Name</th>
-                    <th>Course Name</th>
-                    <th>Action</th>
-                </tr>
-            </table>
-
-            <script>
-
-                function addEnrollment() {
-
-                    const enrollment = {
-                        studentId: document.getElementById("studentId").value,
-                        courseId: document.getElementById("courseId").value
-                    };
-
-                    fetch("http://localhost:8080/enrollments", {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
-                        body: JSON.stringify(enrollment)
-                    })
-                        .then(response => response.text())
-                        .then(message => {
-                            alert(message);
-                            loadEnrollments();
-                        });
-                }
-
-                function loadEnrollments() {
-
-                    fetch("http://localhost:8080/enrollments")
-                        .then(response => response.json())
-                        .then(enrollments => {
-
-                            const table = document.getElementById("enrollmentTable");
-
-                            table.innerHTML = `
-                <tr>
-                    <th>ID</th>
-                    <th>Student ID</th>
-                    <th>Student Name</th>
-                    <th>Course Name</th>
-                    <th>Action</th>
-                </tr>
-            `;
-
-                            enrollments.forEach(enrollment => {
-
-                                const row = `
-                    <tr>
-                        <td>${enrollment.id}</td>
-                        <td>${enrollment.studentId}</td>
-                        <td>${enrollment.studentName}</td>
-                        <td>${enrollment.courseName}</td>
-                        <td>
-                            <button
-    type="button"
-    class="btn btn-danger btn-sm"
-    onclick="deleteEnrollment(${enrollment.id})">
-                                Delete
-                            </button>
-                        </td>
-                    </tr>
-                `;
-
-                                table.innerHTML += row;
-                            });
-
-                        });
-                }
-
-                function deleteEnrollment(id) {
-
-                    if (!confirm("Are you sure you want to delete this enrollment?")) {
-                        return;
-                    }
-
-                    fetch(`http://localhost:8080/enrollments/${id}`, {
-                        method: "DELETE"
-                    })
-                        .then(response => response.text())
-                        .then(message => {
-                            alert(message);
-                            loadEnrollments();
-                        });
-                }
-
-                function loadStudentsDropdown() {
-
-                    fetch("http://localhost:8080/students")
-                        .then(response => response.json())
-                        .then(students => {
-
-                            const studentSelect = document.getElementById("studentId");
-                            studentSelect.innerHTML = "";
-
-                            students.forEach(student => {
-
-                                studentSelect.innerHTML += `
-                    <option value="${student.id}">
-                        ${student.firstName} ${student.lastName}
-                    </option>
-                `;
-
-                            });
-
-                        });
-                }
-
-                function loadCoursesDropdown() {
-
-                    fetch("http://localhost:8080/courses")
-                        .then(response => response.json())
-                        .then(courses => {
-
-                            const courseSelect = document.getElementById("courseId");
-                            courseSelect.innerHTML = "";
-
-                            courses.forEach(course => {
-
-                                courseSelect.innerHTML += `
-                    <option value="${course.id}">
-                        ${course.courseName}
-                    </option>
-                `;
-
-                            });
-
-                        });
-                }
-
-                window.onload = function () {
-                    loadStudentsDropdown();
-                    loadCoursesDropdown();
-                    loadEnrollments();
-                };
-
-            </script>
+<!-- Navigation Bar -->
+<nav class="navbar navbar-expand-lg navbar-light glass-nav sticky-top">
+    <div class="container">
+        <a class="navbar-brand fw-bold d-flex align-items-center" href="index.html">
+            <i class="bi bi-mortarboard-fill me-2 text-accent" style="font-size: 1.5rem;"></i>
+            <span>SCRS Admin</span>
+        </a>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto align-items-center">
+                <li class="nav-item">
+                    <a class="nav-link" href="index.html"><i class="bi bi-house-door-fill me-1"></i> Dashboard</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="students.html"><i class="bi bi-people-fill me-1"></i> Students</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="courses.html"><i class="bi bi-book-half me-1"></i> Courses</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active" href="enrollments.html"><i class="bi bi-journal-check me-1"></i> Enrollments</a>
+                </li>
+                <li class="nav-item ms-3">
+                    <!-- Notification Bell Dropdown -->
+                    <div class="dropdown">
+                        <button class="btn btn-link text-secondary position-relative p-1" type="button" id="notificationBell" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-bell-fill" style="font-size: 1.25rem;"></i>
+                            <span class="position-absolute translate-middle badge rounded-pill bg-danger d-none notification-badge" id="notificationBadge">
+                                0
+                            </span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end notification-dropdown p-2 shadow-lg border border-secondary border-opacity-10" aria-labelledby="notificationBell">
+                            <li class="dropdown-header text-white fw-bold d-flex justify-content-between align-items-center">
+                                <span>Notifications Center</span>
+                                <button class="btn btn-link text-accent btn-sm p-0 text-decoration-none fw-semibold" onclick="markAllNotificationsAsRead(event)">Clear All</button>
+                            </li>
+                            <li><hr class="dropdown-divider bg-secondary opacity-10"></li>
+                            <div id="notificationList">
+                                <!-- Dynamic Notifications -->
+                            </div>
+                        </ul>
+                    </div>
+                </li>
+                <li class="nav-item ms-3">
+                    <button class="btn btn-outline-danger btn-sm" onclick="logout()">
+                        <i class="bi bi-box-arrow-right"></i>
+                    </button>
+                </li>
+            </ul>
         </div>
+    </div>
+</nav>
 
+<!-- Page Body -->
+<div class="container page-container">
+    <div class="d-flex justify-content-between align-items-center mb-4 animate-slide-in">
+        <div>
+            <h2 class="fw-bold mb-1">Enrollment Records</h2>
+            <p class="text-secondary mb-0">Register students into courses and audit current class rosters.</p>
+        </div>
     </div>
 
+    <div class="row g-4 animate-slide-in" style="animation-delay: 0.1s;">
+        <!-- Enrollment Form Column -->
+        <div class="col-lg-4">
+            <div class="glass-card p-4 shadow-sm">
+                <h4 class="fw-bold mb-3 text-white">Register Enrollment</h4>
+                <form id="enrollmentForm">
+                    
+                    <div class="mb-3">
+                        <label for="studentId" class="form-label text-secondary small fw-semibold">Select Student</label>
+                        <select id="studentId" class="form-select" required>
+                            <!-- Dynamically loaded -->
+                        </select>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="courseId" class="form-label text-secondary small fw-semibold">Select Course</label>
+                        <select id="courseId" class="form-select" required>
+                            <!-- Dynamically loaded -->
+                        </select>
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="button" class="btn-gradient w-100" onclick="addEnrollment()">
+                            <i class="bi bi-person-check-fill me-1"></i> Enroll Student
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Enrollment List Column -->
+        <div class="col-lg-8">
+            <div class="glass-card p-4 shadow-sm h-100">
+                <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center mb-3 gap-2">
+                    <h4 class="fw-bold mb-0 text-white">Active Enrollments</h4>
+                    <!-- Dynamic Search Filter -->
+                    <div class="input-group style-search" style="max-width: 300px;">
+                        <span class="input-group-text bg-transparent border-end-0 border-secondary border-opacity-10 text-secondary"><i class="bi bi-search"></i></span>
+                        <input type="text" id="searchField" class="form-control border-start-0 ps-0" placeholder="Filter enrollments..." onkeyup="filterEnrollments()">
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="custom-table" id="enrollmentTable">
+                        <thead>
+                            <tr>
+                                <th>Enrollment ID</th>
+                                <th>Student ID</th>
+                                <th>Student Name</th>
+                                <th>Course Title</th>
+                                <th class="text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="enrollmentTableBody">
+                            <!-- Enrollment rows go here -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="text-center mt-4 d-none" id="emptyState">
+                    <i class="bi bi-journal-x text-secondary" style="font-size: 3rem;"></i>
+                    <p class="text-secondary mt-2">No active enrollments found.</p>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
+
+<!-- Bootstrap JS Bundle CDN -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<!-- Shared script -->
+<script src="shared.js"></script>
+
+<script>
+    let allEnrollments = [];
+
+    function loadStudentsDropdown() {
+        fetch("/students")
+            .then(res => res.json())
+            .then(students => {
+                const select = document.getElementById("studentId");
+                select.innerHTML = '<option value="" disabled selected>-- Choose Student --</option>';
+                students.forEach(student => {
+                    select.innerHTML += `<option value="${student.id}">${student.firstName} ${student.lastName} (ID: #${student.id})</option>`;
+                });
+            });
+    }
+
+    function loadCoursesDropdown() {
+        fetch("/courses")
+            .then(res => res.json())
+            .then(courses => {
+                const select = document.getElementById("courseId");
+                select.innerHTML = '<option value="" disabled selected>-- Choose Course --</option>';
+                courses.forEach(course => {
+                    select.innerHTML += `<option value="${course.id}">${course.courseName} (${course.courseCode})</option>`;
+                });
+            });
+    }
+
+    function loadEnrollments() {
+        showTableSkeletons("enrollmentTableBody", 5);
+        fetch("/enrollments")
+            .then(res => res.json())
+            .then(data => {
+                allEnrollments = data;
+                renderTable(data);
+            })
+            .catch(err => {
+                console.error(err);
+                alert("Failed to load enrollment records");
+            });
+    }
+
+    function renderTable(enrollments) {
+        const tbody = document.getElementById("enrollmentTableBody");
+        const emptyState = document.getElementById("emptyState");
+        tbody.innerHTML = "";
+
+        if (enrollments.length === 0) {
+            emptyState.classList.remove("d-none");
+            return;
+        }
+        emptyState.classList.add("d-none");
+
+        enrollments.forEach(enrollment => {
+            const row = `
+                <tr>
+                    <td><span class="badge bg-secondary p-2">#${enrollment.id}</span></td>
+                    <td><span class="text-secondary small fw-semibold">#${enrollment.studentId}</span></td>
+                    <td class="fw-semibold text-white">${enrollment.studentName}</td>
+                    <td style="color: var(--accent); font-weight: 600;">${enrollment.courseName}</td>
+                    <td class="text-end">
+                        <button class="btn btn-action btn-outline-danger btn-sm" onclick="deleteEnrollment(${enrollment.id})">
+                            <i class="bi bi-trash-fill"></i> Drop
+                        </button>
+                    </td>
+                </tr>
+            `;
+            tbody.innerHTML += row;
+        });
+    }
+
+    function addEnrollment() {
+        const studentSelect = document.getElementById("studentId").value;
+        const courseSelect = document.getElementById("courseId").value;
+
+        if (!studentSelect || !courseSelect) {
+            alert("Please select both a student and a course.");
+            return;
+        }
+
+        const enrollment = {
+            studentId: studentSelect,
+            courseId: courseSelect
+        };
+
+        fetch("/enrollments", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(enrollment)
+        })
+        .then(res => res.text())
+        .then(msg => {
+            alert(msg);
+            document.getElementById("enrollmentForm").reset();
+            loadEnrollments();
+        });
+    }
+
+    function deleteEnrollment(id) {
+        showConfirm("Are you sure you want to drop this student's enrollment?", () => {
+            fetch(`/enrollments/${id}`, {
+                method: "DELETE"
+            })
+            .then(res => res.text())
+            .then(msg => {
+                showToast(msg, msg.toLowerCase().includes("success") ? "success" : "error");
+                loadEnrollments();
+            })
+            .catch(err => {
+                console.error(err);
+                showToast("Failed to delete enrollment. Please try again.", "error");
+            });
+        });
+    }
+
+    function filterEnrollments() {
+        const query = document.getElementById("searchField").value.toLowerCase();
+        const filtered = allEnrollments.filter(enrollment => 
+            enrollment.studentName.toLowerCase().includes(query) ||
+            enrollment.courseName.toLowerCase().includes(query) ||
+            enrollment.studentId.toString().includes(query)
+        );
+        renderTable(filtered);
+    }
+
+    function logout() {
+        localStorage.removeItem("loggedInUser");
+        window.location.href = "login.html";
+    }
+
+    window.onload = function() {
+        loadStudentsDropdown();
+        loadCoursesDropdown();
+        loadEnrollments();
+    };
+</script>
+
 </body>
-</div>
 </html>

@@ -1,208 +1,329 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Portal - SCRS</title>
+    <!-- Bootstrap 5 -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- Shared Style -->
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .portal-container {
+            margin-top: 40px;
+            padding-bottom: 80px;
+        }
+        /* welcome-panel now defined globally in style.css */
+    </style>
 </head>
+<body>
 
-<body class="bg-light">
-<div class="container mt-4">
+<!-- Session Guard -->
+<script>
+    const user = JSON.parse(localStorage.getItem("loggedInUser"));
+    if (!user || user.role !== "STUDENT") {
+        window.location.href = "login.html";
+    }
+</script>
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
+<!-- Navigation Bar -->
+<nav class="navbar navbar-expand-lg navbar-light glass-nav sticky-top">
+    <div class="container">
+        <a class="navbar-brand fw-bold d-flex align-items-center" href="student-portal.html">
+            <i class="bi bi-mortarboard-fill me-2 text-accent" style="font-size: 1.5rem;"></i>
+            <span>SCRS Student Portal</span>
+        </a>
+        <div class="d-flex align-items-center">
+            <span class="text-secondary me-3 d-none d-sm-inline">Logged in as: <strong class="text-white" id="navStudentName">Student</strong></span>
+            
+            <!-- Notification Bell Dropdown -->
+            <div class="dropdown me-3">
+                <button class="btn btn-link text-secondary position-relative p-1" type="button" id="notificationBell" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-bell-fill" style="font-size: 1.25rem;"></i>
+                    <span class="position-absolute translate-middle badge rounded-pill bg-danger d-none notification-badge" id="notificationBadge">
+                        0
+                    </span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end notification-dropdown p-2 shadow-lg border border-secondary border-opacity-10" aria-labelledby="notificationBell">
+                    <li class="dropdown-header text-white fw-bold d-flex justify-content-between align-items-center">
+                        <span>Notifications Center</span>
+                        <button class="btn btn-link text-accent btn-sm p-0 text-decoration-none fw-semibold" onclick="markAllNotificationsAsRead(event)">Clear All</button>
+                    </li>
+                    <li><hr class="dropdown-divider bg-secondary opacity-10"></li>
+                    <div id="notificationList">
+                        <!-- Dynamic Notifications -->
+                    </div>
+                </ul>
+            </div>
 
-        <h1>Student Portal</h1>
+            <button class="btn btn-outline-danger btn-sm" onclick="logout()">
+                <i class="bi bi-box-arrow-right me-1"></i> Logout
+            </button>
+        </div>
+    </div>
+</nav>
 
-        <button
-                class="btn btn-secondary"
-                onclick="logout()">
-            Logout
-        </button>
-
+<!-- Page Body -->
+<div class="container portal-container">
+    
+    <!-- Greeting Banner -->
+    <div class="welcome-panel mb-5 shadow-sm animate-slide-in">
+        <div class="row align-items-center">
+            <div class="col-md-9">
+                <h2 class="fw-bold mb-2">Welcome Back, <span id="welcomeMessage">Student</span>!</h2>
+                <p class="text-secondary mb-0">Browse open classes, check credits, and construct your academic course schedule below.</p>
+            </div>
+            <div class="col-md-3 text-md-end mt-3 mt-md-0">
+                <span class="badge bg-secondary p-2"><i class="bi bi-mortarboard-fill me-1"></i> Student ID: #<span id="studentIdDisplay">--</span></span>
+            </div>
+        </div>
     </div>
 
-    <div class="alert alert-success">
-        <h4 id="welcomeMessage" class="mb-0"></h4>
+    <div class="row g-4 animate-slide-in" style="animation-delay: 0.1s;">
+        <!-- Available Courses Catalog -->
+        <div class="col-lg-8">
+            <div class="glass-card p-4 shadow-sm h-100">
+                <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center mb-3 gap-2">
+                    <h4 class="fw-bold mb-0 text-white">Available Courses</h4>
+                    <!-- Dynamic Search Filter -->
+                    <div class="input-group style-search" style="max-width: 300px;">
+                        <span class="input-group-text bg-transparent border-end-0 border-secondary border-opacity-10 text-secondary"><i class="bi bi-search"></i></span>
+                        <input type="text" id="searchField" class="form-control border-start-0 ps-0" placeholder="Filter courses..." onkeyup="filterAvailableCourses()">
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="custom-table" id="courseTable">
+                        <thead>
+                            <tr>
+                                <th>Code</th>
+                                <th>Course Name</th>
+                                <th>Credits</th>
+                                <th>Seats Status</th>
+                                <th class="text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="courseTableBody">
+                            <!-- Course listings go here -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="text-center mt-4 d-none" id="emptyCoursesState">
+                    <i class="bi bi-book text-secondary" style="font-size: 3rem;"></i>
+                    <p class="text-secondary mt-2">No courses are currently available in the catalog.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Registered Schedule -->
+        <div class="col-lg-4">
+            <div class="glass-card p-4 shadow-sm h-100">
+                <h4 class="fw-bold mb-3 text-white">My Schedule</h4>
+                
+                <div class="table-responsive">
+                    <table class="custom-table" id="myCoursesTable">
+                        <thead>
+                            <tr>
+                                <th>Registered Course</th>
+                                <th class="text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="myCoursesTableBody">
+                            <!-- Registered list goes here -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="text-center mt-4 d-none" id="emptyScheduleState">
+                    <i class="bi bi-calendar-event text-secondary" style="font-size: 3rem;"></i>
+                    <p class="text-secondary mt-2">You haven't enrolled in any courses yet. Sign up from the catalog!</p>
+                </div>
+            </div>
+        </div>
     </div>
+</div>
 
+<!-- Bootstrap JS Bundle CDN -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<!-- Shared script -->
+<script src="shared.js"></script>
 
-    <h2>Available Courses</h2>
+<script>
+    let loggedInUser = null;
+    let allCourses = [];
 
-    <table
-            class="table table-striped table-hover"
-            id="courseTable">
-        <tr>
-            <th>Course Name</th>
-            <th>Course Code</th>
-            <th>Credits</th>
-            <th>Available Seats</th>
-            <th>Action</th>
-        </tr>
-    </table>
+    function loadPortal() {
+        loadAvailableCourses();
+        loadMyCourses();
+    }
 
-    <h2>My Courses</h2>
-
-    <table
-            class="table table-striped table-hover"
-            id="myCoursesTable">
-        <tr>
-            <th>Course Name</th>
-            <th>Action</th>
-        </tr>
-    </table>
-
-    <script>
-
-        let loggedInUser = null;
-
-        function loadPortal() {
-
-            loadAvailableCourses();
-            loadMyCourses();
-        }
-
-        function loadAvailableCourses() {
-
-            fetch("http://localhost:8080/courses")
-                .then(response => response.json())
-                .then(courses => {
-
-                    const table = document.getElementById("courseTable");
-
-                    table.innerHTML = `
-                <tr>
-                    <th>Course Name</th>
-                    <th>Course Code</th>
-                    <th>Credits</th>
-                    <th>Available Seats</th>
-                    <th>Action</th>
-                </tr>
-            `;
-
-                    courses.forEach(course => {
-
-                        table.innerHTML += `
-                    <tr>
-                        <td>${course.courseName}</td>
-                        <td>${course.courseCode}</td>
-                        <td>${course.credits}</td>
-                        <td>${course.availableSeats}</td>
-                        <td>
-<button
-    class="btn btn-success btn-sm"
-    onclick="registerCourse(${course.id})">                                Register
-                            </button>
-                        </td>
-                    </tr>
-                `;
-
-                    });
-
-                });
-        }
-
-        function registerCourse(courseId) {
-
-            const studentId = loggedInUser.studentId;
-
-            const enrollment = {
-                studentId: studentId,
-                courseId: courseId
-            };
-
-            fetch("http://localhost:8080/enrollments", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify(enrollment)
+    function loadAvailableCourses() {
+        showTableSkeletons("courseTableBody", 5);
+        fetch("/courses")
+            .then(response => response.json())
+            .then(courses => {
+                allCourses = courses;
+                renderCoursesTable(courses);
             })
-                .then(response => response.text())
-                .then(message => {
+            .catch(err => {
+                console.error("Error loading courses catalog:", err);
+            });
+    }
 
-                    alert(message);
+    function renderCoursesTable(courses) {
+        const tbody = document.getElementById("courseTableBody");
+        const emptyState = document.getElementById("emptyCoursesState");
+        tbody.innerHTML = "";
 
-                    loadAvailableCourses();
-                    loadMyCourses();
-                });
+        if (courses.length === 0) {
+            emptyState.classList.remove("d-none");
+            return;
         }
+        emptyState.classList.add("d-none");
 
-        function loadMyCourses() {
-
-            const studentId = loggedInUser.studentId;
-
-            fetch(`http://localhost:8080/enrollments/student-enrollments/${studentId}`)
-                .then(response => response.json())
-                .then(enrollments => {
-
-                    const table = document.getElementById("myCoursesTable");
-
-                    table.innerHTML = `
-                <tr>
-                    <th>Course Name</th>
-                    <th>Action</th>
-                </tr>
-            `;
-
-                    enrollments.forEach(enrollment => {
-
-                        table.innerHTML += `
-                    <tr>
-                        <td>${enrollment.courseName}</td>
-                        <td>
-<button
-    class="btn btn-danger btn-sm"
-    onclick="dropCourse(${enrollment.enrollmentId})">                                Drop
-                            </button>
-                        </td>
-                    </tr>
-                `;
-
-                    });
-
-                });
-        }
-
-        function dropCourse(enrollmentId) {
-
-            if (!confirm("Are you sure you want to drop this course?")) {
-                return;
+        courses.forEach(course => {
+            const total = 30; // Assuming total capacity scale
+            const available = course.availableSeats;
+            
+            let colorClass = "bg-success";
+            if (available <= 5) {
+                colorClass = "bg-danger";
+            } else if (available <= 15) {
+                colorClass = "bg-warning";
             }
 
-            fetch(`http://localhost:8080/enrollments/${enrollmentId}`, {
-                method: "DELETE"
-            })
-                .then(response => response.text())
-                .then(message => {
+            const row = `
+                <tr>
+                    <td><span class="badge bg-secondary p-2">${course.courseCode}</span></td>
+                    <td class="fw-semibold text-white">${course.courseName}</td>
+                    <td><span class="fw-bold" style="color: var(--accent);">${course.credits} Credits</span></td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2" style="width: 140px;">
+                            <div class="progress w-100">
+                                <div class="progress-bar ${colorClass}" role="progressbar" style="width: ${100 - (available/total*100)}%"></div>
+                            </div>
+                            <span class="small fw-semibold text-white">${available} left</span>
+                        </div>
+                    </td>
+                    <td class="text-end">
+                        <button class="btn btn-action btn-outline-success btn-sm" onclick="registerCourse(${course.id})">
+                            <i class="bi bi-plus-lg"></i> Register
+                        </button>
+                    </td>
+                </tr>
+            `;
+            tbody.innerHTML += row;
+        });
+    }
 
-                    alert(message);
+    function registerCourse(courseId) {
+        const studentId = loggedInUser.studentId;
 
-                    loadAvailableCourses();
-                    loadMyCourses();
-                });
-        }
-
-        window.onload = function () {
-
-            loggedInUser =
-                JSON.parse(
-                    localStorage.getItem("loggedInUser")
-                );
-
-            document.getElementById("welcomeMessage")
-                .innerText =
-                "Welcome, " + loggedInUser.username + "!";
-
-            loadPortal();
+        const enrollment = {
+            studentId: studentId,
+            courseId: courseId
         };
 
-        function logout() {
+        fetch("/enrollments", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(enrollment)
+        })
+        .then(response => response.text())
+        .then(message => {
+            alert(message);
+            loadAvailableCourses();
+            loadMyCourses();
+        })
+        .catch(err => {
+            console.error("Error signing up for course:", err);
+            alert("Registration failed");
+        });
+    }
 
-            localStorage.removeItem("loggedInUser");
+    function loadMyCourses() {
+        showTableSkeletons("myCoursesTableBody", 2);
+        const studentId = loggedInUser.studentId;
 
-            window.location.href = "login.html";
-        }
-    </script>
-</div>
+        fetch(`/enrollments/student-enrollments/${studentId}`)
+            .then(response => response.json())
+            .then(enrollments => {
+                const tbody = document.getElementById("myCoursesTableBody");
+                const emptyState = document.getElementById("emptyScheduleState");
+                tbody.innerHTML = "";
+
+                if (enrollments.length === 0) {
+                    emptyState.classList.remove("d-none");
+                    return;
+                }
+                emptyState.classList.add("d-none");
+
+                enrollments.forEach(enrollment => {
+                    const row = `
+                        <tr>
+                            <td class="fw-semibold text-white py-3">${enrollment.courseName}</td>
+                            <td class="text-end">
+                                <button class="btn btn-action btn-outline-danger btn-sm" onclick="dropCourse(${enrollment.enrollmentId})">
+                                    <i class="bi bi-trash-fill"></i> Drop
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+            })
+            .catch(err => {
+                console.error("Error loading student schedule:", err);
+            });
+    }
+
+    function dropCourse(enrollmentId) {
+        showConfirm("Are you sure you want to drop this course from your schedule?", () => {
+            fetch(`/enrollments/${enrollmentId}`, {
+                method: "DELETE"
+            })
+            .then(response => response.text())
+            .then(message => {
+                showToast(message, message.toLowerCase().includes("success") ? "success" : "error");
+                loadAvailableCourses();
+                loadMyCourses();
+            })
+            .catch(err => {
+                console.error("Error dropping course:", err);
+                showToast("Drop request failed. Please try again.", "error");
+            });
+        });
+    }
+
+    function filterAvailableCourses() {
+        const query = document.getElementById("searchField").value.toLowerCase();
+        const filtered = allCourses.filter(course => 
+            course.courseName.toLowerCase().includes(query) ||
+            course.courseCode.toLowerCase().includes(query)
+        );
+        renderCoursesTable(filtered);
+    }
+
+    function logout() {
+        localStorage.removeItem("loggedInUser");
+        window.location.href = "login.html";
+    }
+
+    window.onload = function () {
+        loggedInUser = JSON.parse(localStorage.getItem("loggedInUser"));
+        
+        document.getElementById("navStudentName").innerText = loggedInUser.username;
+        document.getElementById("welcomeMessage").innerText = loggedInUser.username;
+        document.getElementById("studentIdDisplay").innerText = loggedInUser.studentId;
+
+        loadPortal();
+    };
+</script>
+
 </body>
-</div>
 </html>

@@ -2,7 +2,7 @@ package com.projects.StudentCourseRegistration.controller;
 
 import com.projects.StudentCourseRegistration.model.LoginRequest;
 import com.projects.StudentCourseRegistration.model.User;
-import com.projects.StudentCourseRegistration.repository.UserRepository;
+import com.projects.StudentCourseRegistration.service.UserService;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -10,16 +10,16 @@ import org.springframework.web.bind.annotation.*;
 @CrossOrigin("*")
 public class UserController {
 
-    private final UserRepository userRepository;
+    private final UserService userService;
 
-    public UserController(UserRepository userRepository) {
-        this.userRepository = userRepository;
+    public UserController(UserService userService) {
+        this.userService = userService;
     }
 
     @PostMapping
     public User login(@RequestBody LoginRequest request) {
 
-        return userRepository.login(
+        return userService.authenticate(
                 request.getUsername(),
                 request.getPassword()
         );
