@@ -33,7 +33,22 @@ public class StudentCourseRegistrationApplication {
 		}
 		System.out.println("==============================");
 
-		SpringApplication.run(StudentCourseRegistrationApplication.class, args);
+		try {
+			SpringApplication.run(StudentCourseRegistrationApplication.class, args);
+		} catch (Exception e) {
+			System.err.println("=== APPLICATION STARTUP CRITICAL FAILURE ===");
+			e.printStackTrace();
+			// Print nested causes
+			Throwable cause = e;
+			int depth = 1;
+			while (cause != null) {
+				System.err.println("Cause level " + depth + ": " + cause.getClass().getName() + " - " + cause.getMessage());
+				cause = cause.getCause();
+				depth++;
+			}
+			System.err.println("===========================================");
+			throw e;
+		}
 	}
 
 }
