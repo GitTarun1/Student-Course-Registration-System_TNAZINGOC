@@ -29,7 +29,3 @@ CREATE TABLE IF NOT EXISTS users (
     role VARCHAR(20) NOT NULL,
     student_id INT
 );
-
--- Ensure password column is wide enough for BCrypt hashes on existing databases
--- This is idempotent: ALTER MODIFY is safe to re-run
-ALTER TABLE users MODIFY COLUMN password VARCHAR(255) NOT NULL;
