@@ -34,12 +34,12 @@ CREATE TABLE users (
                        id INT AUTO_INCREMENT PRIMARY KEY,
                        username VARCHAR(50) NOT NULL,
                        password VARCHAR(255) NOT NULL,
-                       role VARCHAR(20) NOT NULL,
+                       `role` VARCHAR(20) NOT NULL,
                        student_id INT
 );
 
 -- Passwords: admin -> admin123, students -> 1234 (BCrypt hashed)
-INSERT INTO users(username, password, role, student_id)
+INSERT INTO users(username, password, `role`, student_id)
 VALUES
     ('admin', '$2a$10$iNvFYiZ4WO0YaCdNak7HNO6sZFzdkjAK0q.t1fdLMWV3OQK73phnq', 'ADMIN', NULL),
     ('tarun', '$2a$10$TOLh/R89FvoUUi2v/XSMS.2XRyjY.GLLA3.rHfaV4lln9ouAfl/kO', 'STUDENT', 1),

@@ -10,7 +10,7 @@ VALUES
 -- Seed default users with BCrypt hashed passwords
 -- Passwords: admin -> admin123, students -> 1234
 -- Using REPLACE INTO to always enforce correct BCrypt hashes (works like DELETE+INSERT on duplicate PK)
-REPLACE INTO users(id, username, password, role, student_id)
+REPLACE INTO users(id, username, password, `role`, student_id)
 VALUES
     (1, 'admin', '$2a$10$iNvFYiZ4WO0YaCdNak7HNO6sZFzdkjAK0q.t1fdLMWV3OQK73phnq', 'ADMIN', NULL),
     (2, 'tarun', '$2a$10$TOLh/R89FvoUUi2v/XSMS.2XRyjY.GLLA3.rHfaV4lln9ouAfl/kO', 'STUDENT', 1),
